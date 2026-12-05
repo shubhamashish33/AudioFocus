@@ -23,7 +23,7 @@ The release build applies the following optimizations:
 - `opt-level = "z"`: Aggressively optimizes for binary size.
 - `lto = true`: Link-Time Optimization is enabled to inline dependencies and reduce overhead.
 - `codegen-units = 1`: Improves optimization quality by analyzing the entire crate as a single unit.
-- `panic = "abort"`: Prevents unwinding bloat in fatal scenarios (monitored worker panics are caught explicitly via `catch_unwind` where safe).
+- Release builds unwind panics so monitored workers can report failures through `catch_unwind`.
 - `strip = true`: Strips debug symbols from the final executable to further reduce size.
 
 ## Running the Application
@@ -37,7 +37,7 @@ You can monitor the runtime by checking the JSON-structured logs. To access the 
 1. Right-click the AudioFocus tray icon.
 2. Select "Open Logs Folder".
 
-By default, logs are written to a `logs` directory immediately alongside the `audiofocus.exe` location.
+Logs are written to `%LOCALAPPDATA%\AudioFocus\logs`. AudioFocus retains up to 14 daily log files. The default info level omits media titles, artists, and album names. Use `RUST_LOG=debug` when collecting detailed playback and window-filter diagnostics.
 
 ## Optional: Auto-Start Registration
 

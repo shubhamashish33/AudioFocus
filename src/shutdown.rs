@@ -2,8 +2,28 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,
 };
+use std::{
+    thread::{self, JoinHandle},
+    time::{Duration, Instant},
+};
 
-use crate::error::Result;
+use crate::error::{AudioFocusError, Result};
+
+pub(crate) fn join_monitor(worker: JoinHandle<Result<()>>, name: &str) -> Result<()> {
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !worker.is_finished() {
+        if Instant::now() >= deadline {
+            return Err(AudioFocusError::Thread(format!(
+                "{name} did not stop within two seconds"
+            )));
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+
+    worker
+        .join()
+        .map_err(|_| AudioFocusError::Thread(format!("{name} panicked")))?
+}
 
 #[derive(Clone, Debug)]
 pub struct ShutdownSignal {

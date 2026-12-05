@@ -1,7 +1,7 @@
 use std::{
     sync::{mpsc, Arc},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use crate::{
@@ -13,7 +13,7 @@ use crate::{
     identity::IdentitySystem,
     non_smtc::NonSmtcPauseController,
     registry::AudioSessionRegistry,
-    shutdown::ShutdownSignal,
+    shutdown::{join_monitor, ShutdownSignal},
     smtc::{SmtcRuntime, SmtcWorkerMessage},
     wasapi::WasapiSessionMonitor,
 };
@@ -37,6 +37,8 @@ impl AudioFocusMonitor {
     }
 
     pub fn start(&self, shutdown: ShutdownSignal, watchdog: Arc<Watchdog>) -> Result<AudioFocusRuntime> {
+        watchdog.heartbeat("smtc-session-monitor");
+        watchdog.heartbeat("wasapi-session-monitor");
         let polling_interval = self.polling_interval;
         let identity_system = Arc::new(IdentitySystem::new());
 
@@ -98,14 +100,13 @@ impl AudioFocusRuntime {
     }
 
     pub fn shutdown(mut self) -> Result<()> {
-        if let Some(arbitration) = self.arbitration.take() {
-            arbitration.shutdown()?;
-        }
-        self.smtc_runtime.join()?;
-        self.wasapi_worker.join().map_err(|_| {
-            crate::error::AudioFocusError::Thread("WASAPI worker panicked".to_string())
-        })??;
-        Ok(())
+        let arbitration_result = self
+            .arbitration
+            .take()
+            .map_or(Ok(()), ArbitrationEngine::shutdown);
+        let smtc_result = self.smtc_runtime.join();
+        let wasapi_result = join_monitor(self.wasapi_worker, "WASAPI worker");
+        arbitration_result.and(smtc_result).and(wasapi_result)
     }
 }
 
@@ -119,9 +120,18 @@ fn run_wasapi_worker(
     let _com = MtaApartment::initialize()?;
     let mut monitor = WasapiSessionMonitor::from_default_render_endpoint()?;
     let mut registry = AudioSessionRegistry::new(identity_system.clone());
+    let mut next_endpoint_check = Instant::now() + Duration::from_secs(1);
 
     while !shutdown.is_requested() {
         watchdog.heartbeat("wasapi-session-monitor");
+
+        let now = Instant::now();
+        if now >= next_endpoint_check {
+            next_endpoint_check = now + Duration::from_secs(1);
+            if let Err(error) = monitor.refresh_default_endpoint() {
+                tracing::debug!(%error, "Could not refresh WASAPI default endpoint");
+            }
+        }
         
         match monitor.snapshot_sessions() {
             Ok(snapshots) => {
@@ -162,7 +172,6 @@ fn log_event(event: &AudioSessionEvent) {
     tracing::info!(
         event = event.name(),
         process_id = snapshot.process_id,
-        display_name = %snapshot.display_name,
         session_state = %snapshot.state,
         peak = snapshot.peak,
         session_count = snapshot.session_count,

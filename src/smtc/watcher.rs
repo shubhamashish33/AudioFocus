@@ -193,7 +193,6 @@ impl SmtcWatcherState {
                     source_type = %source.source_type,
                     source_app_user_model_id = %source.source_app_user_model_id,
                     process_id = source.process.as_ref().map(|process| process.process_id),
-                    executable_path = source.process.as_ref().and_then(|process| process.executable_path.as_ref()).map(|path| path.display().to_string()),
                     "detected SMTC session"
                 );
                 self.refresh_playback_for_key(&key)?;
@@ -579,11 +578,16 @@ fn log_media_event(event: &MediaEvent) {
                 source_type = %source.source_type,
                 source_app_user_model_id = %source.source_app_user_model_id,
                 process_id = source.process.as_ref().map(|process| process.process_id),
+                "SMTC media event"
+            );
+            tracing::debug!(
+                event = event.name(),
+                source_id = %source.id,
                 executable_path = source.process.as_ref().and_then(|process| process.executable_path.as_ref()).map(|path| path.display().to_string()),
                 title = %metadata.title,
                 artist = %metadata.artist,
                 album_title = %metadata.album_title,
-                "SMTC media event"
+                "SMTC media details"
             );
         }
         MediaEvent::ActiveSessionChanged { source } => {
