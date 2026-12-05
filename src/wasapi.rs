@@ -7,7 +7,7 @@ use windows::{
             eConsole, eRender, AudioSessionState, AudioSessionStateActive,
             AudioSessionStateExpired, AudioSessionStateInactive, Endpoints::IAudioMeterInformation,
             IAudioSessionControl, IAudioSessionControl2, IAudioSessionManager2,
-            IMMDeviceEnumerator, MMDeviceEnumerator,
+            IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
         },
         System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_ALL},
     },
@@ -20,6 +20,8 @@ use crate::{
 
 #[derive(Debug)]
 pub struct WasapiSessionMonitor {
+    device_enumerator: IMMDeviceEnumerator,
+    endpoint_id: String,
     session_manager: IAudioSessionManager2,
 }
 
@@ -28,10 +30,27 @@ impl WasapiSessionMonitor {
         let device_enumerator: IMMDeviceEnumerator =
             unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)? };
         let device = unsafe { device_enumerator.GetDefaultAudioEndpoint(eRender, eConsole)? };
+        let endpoint_id = endpoint_id(&device)?;
         let session_manager =
             unsafe { device.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None)? };
 
-        Ok(Self { session_manager })
+        Ok(Self {
+            device_enumerator,
+            endpoint_id,
+            session_manager,
+        })
+    }
+
+    pub(crate) fn refresh_default_endpoint(&mut self) -> Result<()> {
+        let device = unsafe { self.device_enumerator.GetDefaultAudioEndpoint(eRender, eConsole)? };
+        let current_id = endpoint_id(&device)?;
+        if current_id != self.endpoint_id {
+            self.session_manager =
+                unsafe { device.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None)? };
+            self.endpoint_id = current_id;
+            tracing::info!("WASAPI default render endpoint changed");
+        }
+        Ok(())
     }
 
     pub fn snapshot_sessions(&self) -> Result<Vec<AudioSessionSnapshot>> {
@@ -54,6 +73,13 @@ impl WasapiSessionMonitor {
             .map(ProcessSessionAccumulator::into_snapshot)
             .collect())
     }
+}
+
+fn endpoint_id(device: &IMMDevice) -> Result<String> {
+    let raw_id = unsafe { device.GetId()? };
+    let id = unsafe { raw_id.to_string() };
+    unsafe { CoTaskMemFree(Some(raw_id.0.cast())) };
+    id.map_err(|error| crate::error::AudioFocusError::Win32(error.to_string()))
 }
 
 #[derive(Clone, Debug)]

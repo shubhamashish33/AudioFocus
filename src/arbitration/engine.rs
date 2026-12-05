@@ -480,7 +480,7 @@ impl ArbitrationWorker {
     }
 
     fn maybe_auto_resume(&mut self, stopped_source_id: &MediaSourceId) {
-        if !self.auto_resume.load(Ordering::SeqCst) {
+        if !self.enabled.load(Ordering::SeqCst) || !self.auto_resume.load(Ordering::SeqCst) {
             return;
         }
 
@@ -546,7 +546,15 @@ impl ArbitrationWorker {
         self.pending_resumes.remove(&result.source.id);
 
         if result.success {
-            consume_resumed_record(&mut self.state, &result.source.id, &result.requested_by);
+            let matched_pause =
+                consume_resumed_record(&mut self.state, &result.source.id, &result.requested_by);
+            if matched_pause
+                && self.enabled.load(Ordering::SeqCst)
+                && self.state.currently_active_source.is_none()
+            {
+                let generation_id = self.state.next_generation();
+                promote_active(&mut self.state, result.source.clone(), generation_id);
+            }
             tracing::info!(
                 source_id = %result.source.id,
                 requested_by = %result.requested_by,
@@ -582,7 +590,15 @@ impl ArbitrationWorker {
                 );
             }
             Some(record) => {
-                if record.rollback_active_on_failure {
+                let challenger_id = &record.requested_by.id;
+                let switch_still_owns_playback = self.state.currently_active_source.as_ref()
+                    == Some(challenger_id)
+                    && self
+                        .state
+                        .sources
+                        .get(challenger_id)
+                        .is_some_and(|source| source.generation_id == result.generation_id);
+                if record.rollback_active_on_failure && switch_still_owns_playback {
                     self.state.currently_active_source = Some(record.paused_source.id.clone());
                     tracing::warn!(
                         source_id = %record.paused_source.id,
@@ -600,7 +616,7 @@ impl ArbitrationWorker {
                     generation_id = result.generation_id,
                     route = ?result.route,
                     error = result.error.as_deref(),
-                    "arbitration pause command failed; state rolled back"
+                    "arbitration pause command failed"
                 );
             }
             None => {
@@ -1025,6 +1041,103 @@ mod tests {
 
         assert!(consume_resumed_record(&mut state, &music.id, &browser.id));
         assert!(!state.previously_paused_sources.contains_key(&music.id));
+    }
+
+    #[test]
+    fn successful_resume_restores_ownership_for_the_next_switch() {
+        let (sender, _receiver) = mpsc::channel();
+        let mut worker = ArbitrationWorker::new(
+            ArbitrationConfig::default(),
+            ControllerRegistry::new(),
+            sender,
+            Arc::new(Mutex::new(ArbitrationState::new().snapshot())),
+            Arc::new(AtomicBool::new(true)),
+            Arc::new(AtomicBool::new(true)),
+        );
+        let music = source("music");
+        let browser = source("browser");
+        completed_pause(&mut worker.state, music.clone(), browser.clone(), 1);
+
+        worker.handle_resume_completed(ResumeExecutionResult {
+            source: music.clone(),
+            requested_by: browser.id.clone(),
+            success: true,
+            route: Some(PauseRoute::NonSmtc),
+            error: None,
+        });
+
+        assert!(matches!(
+            decide_started(&worker.state, &browser, false),
+            ArbitrationDecision::Switch { from, to } if from.id == music.id && to.id == browser.id
+        ));
+    }
+
+    #[test]
+    fn inactive_arbitration_does_not_request_auto_resume() {
+        let (sender, _receiver) = mpsc::channel();
+        let mut worker = ArbitrationWorker::new(
+            ArbitrationConfig::default(),
+            ControllerRegistry::new(),
+            sender,
+            Arc::new(Mutex::new(ArbitrationState::new().snapshot())),
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(AtomicBool::new(true)),
+        );
+        let music = source("music");
+        let browser = source("browser");
+        completed_pause(&mut worker.state, music.clone(), browser.clone(), 1);
+
+        worker.maybe_auto_resume(&browser.id);
+
+        assert!(worker.pending_resumes.is_empty());
+        assert!(worker.state.previously_paused_sources.contains_key(&music.id));
+    }
+
+    #[test]
+    fn pause_failure_only_rolls_back_its_own_switch() {
+        let music = source("music");
+        let browser = source("browser");
+        let video = source("video");
+
+        for (owner, generation, expected) in [
+            (&browser, 2, &music),
+            (&video, 3, &video),
+            (&browser, 4, &browser),
+        ] {
+            let (sender, _receiver) = mpsc::channel();
+            let mut worker = ArbitrationWorker::new(
+                ArbitrationConfig::default(),
+                ControllerRegistry::new(),
+                sender,
+                Arc::new(Mutex::new(ArbitrationState::new().snapshot())),
+                Arc::new(AtomicBool::new(true)),
+                Arc::new(AtomicBool::new(true)),
+            );
+            promote_active(&mut worker.state, music.clone(), 1);
+            promote_active(&mut worker.state, browser.clone(), 2);
+            mark_paused_by_audiofocus(
+                &mut worker.state,
+                music.clone(),
+                browser.clone(),
+                2,
+                true,
+            );
+            promote_active(&mut worker.state, owner.clone(), generation);
+
+            worker.handle_pause_completed(PauseExecutionResult {
+                generation_id: 2,
+                source: music.clone(),
+                requested_by: browser.clone(),
+                success: false,
+                route: Some(PauseRoute::NonSmtc),
+                error: Some("transport failed".to_string()),
+            });
+
+            assert_eq!(
+                worker.state.currently_active_source.as_ref(),
+                Some(&expected.id)
+            );
+        }
     }
 
     #[test]

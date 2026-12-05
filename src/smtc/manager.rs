@@ -5,7 +5,7 @@ use std::{
 
 use crate::{
     arbitration::ArbitrationHandle, error::AudioFocusError, hardening::Watchdog,
-    identity::IdentitySystem, shutdown::ShutdownSignal,
+    identity::IdentitySystem, shutdown::{join_monitor, ShutdownSignal},
 };
 
 use super::{
@@ -58,9 +58,7 @@ impl SmtcRuntime {
 
     pub fn join(mut self) -> crate::error::Result<()> {
         if let Some(worker) = self.worker.take() {
-            worker
-                .join()
-                .map_err(|_| AudioFocusError::Thread("SMTC worker panicked".to_string()))?
+            join_monitor(worker, "SMTC worker")
         } else {
             Ok(())
         }

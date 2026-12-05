@@ -206,7 +206,7 @@ unsafe extern "system" fn window_proc(
                     }
                     IDM_RESTART => {
                         tm.show_notification(hwnd, "AudioFocus", "Restarting services...");
-                        let _ = tm.runtime.restart();
+                        tm.runtime.request_restart();
                         tm.update_tray_icon(hwnd);
                     }
                     IDM_OPEN_LOGS => {

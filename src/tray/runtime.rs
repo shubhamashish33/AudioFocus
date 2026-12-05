@@ -1,4 +1,8 @@
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
+use std::thread;
 use std::time::Duration;
 use crate::app::{AudioFocusMonitor, AudioFocusRuntime};
 use crate::shutdown::ShutdownSignal;
@@ -11,6 +15,9 @@ pub struct RuntimeHost {
     shutdown: Mutex<Option<ShutdownSignal>>,
     watchdog: Arc<Watchdog>,
     recovery: RecoveryCoordinator,
+    restarting: AtomicBool,
+    exiting: AtomicBool,
+    lifecycle: Mutex<()>,
 }
 
 impl Default for RuntimeHost {
@@ -28,6 +35,9 @@ impl RuntimeHost {
             shutdown: Mutex::new(None),
             recovery: RecoveryCoordinator::new(Arc::clone(&watchdog)),
             watchdog,
+            restarting: AtomicBool::new(false),
+            exiting: AtomicBool::new(false),
+            lifecycle: Mutex::new(()),
         }
     }
 
@@ -42,18 +52,48 @@ impl RuntimeHost {
         Ok(())
     }
 
-    pub fn restart(&self) -> crate::error::Result<()> {
-        tracing::info!("RuntimeHost restarting AudioFocus service");
-        self.stop();
-        self.start()
+    pub fn request_restart(self: &Arc<Self>) {
+        if self.restarting.swap(true, Ordering::AcqRel) {
+            return;
+        }
+
+        let host = Arc::clone(self);
+        let worker = thread::Builder::new()
+            .name("audiofocus-recovery".to_string())
+            .spawn(move || {
+                let _lifecycle = host.lifecycle.lock().unwrap();
+                if !host.exiting.load(Ordering::Acquire) {
+                    tracing::info!("RuntimeHost restarting AudioFocus service");
+                    host.stop_runtime();
+                    if !host.exiting.load(Ordering::Acquire) {
+                        if let Err(error) = host.start() {
+                            tracing::error!(%error, "Failed to restart AudioFocus service");
+                        }
+                    }
+                }
+                host.restarting.store(false, Ordering::Release);
+            });
+        if let Err(error) = worker {
+            self.restarting.store(false, Ordering::Release);
+            tracing::error!(%error, "Failed to start recovery worker");
+        }
     }
 
     pub fn stop(&self) {
+        self.exiting.store(true, Ordering::Release);
+        let _lifecycle = self.lifecycle.lock().unwrap();
+        self.stop_runtime();
+    }
+
+    fn stop_runtime(&self) {
         if let Some(shutdown) = self.shutdown.lock().unwrap().take() {
             shutdown.request_shutdown();
         }
-        if let Some(runtime) = self.runtime.lock().unwrap().take() {
-            let _ = runtime.shutdown();
+        let runtime = self.runtime.lock().unwrap().take();
+        if let Some(runtime) = runtime {
+            if let Err(error) = runtime.shutdown() {
+                tracing::warn!(%error, "AudioFocus runtime shutdown reported an error");
+            }
         }
         tracing::info!("RuntimeHost stopped AudioFocus service");
     }
@@ -113,7 +153,7 @@ impl RuntimeHost {
             .spawn();
     }
 
-    pub fn run_maintenance(&self) {
+    pub fn run_maintenance(self: &Arc<Self>) {
         if let Some(runtime) = self.runtime.lock().unwrap().as_ref() {
             runtime.cleanup_stale();
         }

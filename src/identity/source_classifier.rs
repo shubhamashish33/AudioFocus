@@ -44,6 +44,24 @@ impl SourceClassifier {
         // "helper" intentionally excluded: many legitimate apps render audio in
         // helper subprocesses (Slack/Teams/Discord/Electron-based renderers).
         let name = executable_name.to_ascii_lowercase();
-        name.contains("update") || name.contains("crashpad") || name.contains("telemetry") || name.contains("feedback")
+        // FxSound renders the processed output of other apps.
+        name == "fxsound.exe"
+            || name.contains("update")
+            || name.contains("crashpad")
+            || name.contains("telemetry")
+            || name.contains("feedback")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SourceClassifier;
+
+    #[test]
+    fn ignores_fxsound_without_excluding_other_players() {
+        let classifier = SourceClassifier::new();
+        assert!(classifier.should_ignore("FxSound.exe"));
+        assert!(!classifier.should_ignore("vlc.exe"));
+        assert!(!classifier.should_ignore("MusicBee.exe"));
     }
 }
