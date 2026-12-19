@@ -1,0 +1,34 @@
+# AudioFocus
+
+> Free, open-source Windows 10 and 11 system tray app built in Rust that automatically pauses background music (such as Spotify) when another app (such as YouTube or VLC) plays audio, and resumes it automatically when the video ends.
+
+## Problem It Solves
+
+By default, Windows allows multiple apps to play sound simultaneously. If you are listening to Spotify and start a YouTube video or VLC clip, both play on top of each other until you manually pause one. AudioFocus brings automatic, single-active-stream audio focus coordination to Windows desktops.
+
+## Key Features
+
+- **Instant Auto-Pause**: Automatically pauses background music when a video or another media app starts playing.
+- **Smart Hand-back (Auto-Resume)**: Resumes recently paused music automatically when the interrupting clip ends or pauses (within 5 minutes).
+- **Universal App Support**: Combines Windows SMTC (modern apps such as Spotify, Edge, and Netflix) with WASAPI audio session monitoring and `WM_APPCOMMAND` controls (legacy desktop apps such as VLC).
+- **System Tray Control**: Right-click tray menu with `Active` (toggle pausing on/off), `Auto-Resume Recently Paused`, `Restart`, `Open Logs Folder`, and `Exit`.
+- **Ultra-Lightweight**: Event-driven Rust architecture using COM/WinRT callbacks with no busy-waiting (`<= 0.1%` CPU, `< 15 MB` RAM).
+- **100% Local & Private**: No internet connection, cloud services, or telemetry. All audio arbitration happens locally on the user's PC.
+- **Self-Healing Stability**: Watchdog heartbeats, `RecoveryCoordinator` auto-restart, `EventStormProtector`, `PauseLoopGuard`, and `SingleInstance` mutex.
+
+## System Requirements & Installation
+
+- OS: Windows 10 or Windows 11 (x64)
+- Download: Run `audiofocus.exe` from the latest GitHub Release (no installer required).
+- Optional Auto-Start: Add a shortcut to `audiofocus.exe` inside `shell:startup`.
+- Build from source: `cargo build --release` (requires stable Rust `x86_64-pc-windows-msvc` and Windows 10/11 SDK).
+- License: MIT
+
+## Official Links
+
+- Landing Page: https://shubhamashish33.github.io/AudioFocus/
+- GitHub Repository: https://github.com/shubhamashish33/AudioFocus
+- Latest Release Download: https://github.com/shubhamashish33/AudioFocus/releases/latest
+- Architecture Docs: https://github.com/shubhamashish33/AudioFocus/blob/main/docs/architecture.md
+- Build Guide: https://github.com/shubhamashish33/AudioFocus/blob/main/docs/build.md
+- Issue Tracker: https://github.com/shubhamashish33/AudioFocus/issues

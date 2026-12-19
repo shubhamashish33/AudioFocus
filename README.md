@@ -5,6 +5,8 @@
 
 **Smart audio coordination for Windows.** AudioFocus automatically manages your music and videos so you never have to manually pause one app to hear another.
 
+🌐 **Landing Page:** [shubhamashish33.github.io/AudioFocus](https://shubhamashish33.github.io/AudioFocus/)
+
 ## 🎧 What does AudioFocus do?
 
 Windows is great, but it has one annoying flaw: it lets every app play sound at the same time. If you're listening to Spotify and click a YouTube link, both will blast audio at you until you manually pause one.

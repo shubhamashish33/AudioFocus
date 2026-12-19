@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AudioFocus — Auto-Pause Music When Videos Play on Windows 10 &amp; 11</title>
+  <meta
+    name="description"
+    content="AudioFocus is a free, open-source Windows 10 &amp; 11 app that automatically pauses Spotify or background music when YouTube, VLC, or another video plays—and resumes it when you stop. Built in Rust, &le;0.1% CPU, 100% offline."
+  />
+  <meta
+    name="keywords"
+    content="auto pause spotify when youtube plays windows, automatic audio focus windows 11, stop apps playing audio at same time windows, windows audio manager, auto pause music video plays pc, smtc wasapi rust audiofocus"
+  />
+  <meta name="author" content="shubhamashish33" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="theme-color" content="#070b12" />
+  <link rel="canonical" href="https://shubhamashish33.github.io/AudioFocus/" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:title" content="AudioFocus — Auto-Pause Music When Videos Play on Windows 10 &amp; 11" />
+  <meta
+    property="og:description"
+    content="Automatically pause Spotify when a YouTube or VLC video starts on Windows, and resume your music when it ends. Ultra-lightweight, free, open-source Rust utility."
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://shubhamashish33.github.io/AudioFocus/" />
+  <meta property="og:site_name" content="AudioFocus" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:image" content="https://shubhamashish33.github.io/AudioFocus/assets/app_icon.png" />
+  <meta property="og:image:alt" content="AudioFocus app icon featuring headphones and a precision focus reticle around a music note" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="AudioFocus — Auto-Pause Music When Videos Play on Windows" />
+  <meta
+    name="twitter:description"
+    content="Stop overlapping audio on Windows 10 &amp; 11. Free, offline Rust system tray app that pauses background music automatically and resumes it when you're done."
+  />
+  <meta name="twitter:image" content="https://shubhamashish33.github.io/AudioFocus/assets/app_icon.png" />
+
+  <!-- Structured Data for Google Search & AI Overviews -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "AudioFocus",
+        "alternateName": "AudioFocus for Windows",
+        "description": "A lightweight, open-source Windows 10 and 11 system tray application written in Rust that automatically coordinates audio playback between apps—pausing background music (such as Spotify) when another app (such as YouTube or VLC) starts playing, and automatically resuming it when the clip ends.",
+        "applicationCategory": "MultimediaApplication",
+        "applicationSubCategory": "Audio Utility",
+        "operatingSystem": "Windows 10, Windows 11",
+        "softwareVersion": "0.1.1",
+        "url": "https://shubhamashish33.github.io/AudioFocus/",
+        "downloadUrl": "https://github.com/shubhamashish33/AudioFocus/releases/latest",
+        "codeRepository": "https://github.com/shubhamashish33/AudioFocus",
+        "license": "https://opensource.org/licenses/MIT",
+        "image": "https://shubhamashish33.github.io/AudioFocus/assets/app_icon.png",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "shubhamashish33",
+          "url": "https://github.com/shubhamashish33"
+        },
+        "featureList": [
+          "Automatically pauses background music when a video or another media app starts playing",
+          "Smart hand-back resumes recently paused music within 5 minutes",
+          "Supports modern SMTC apps (Spotify, Edge, Netflix) and legacy WASAPI apps (VLC)",
+          "Runs silently in the Windows system tray with Active and Auto-Resume toggles",
+          "Ultra-lightweight Rust binary using 0.1% CPU or less and under 15 MB RAM",
+          "100% local and offline with zero telemetry or cloud connections",
+          "Self-healing watchdog recovery for stalled COM workers or audio driver crashes"
+        ]
+      },
+      {
+        "@type": "HowTo",
+        "name": "How to automatically pause Spotify when a YouTube video plays on Windows",
+        "description": "Set up AudioFocus in three quick steps to stop overlapping audio across Windows 10 and 11 apps.",
+        "step": [
+          {
+            "@type": "HowToStep",
+            "position": 1,
+            "name": "Download audiofocus.exe",
+            "text": "Download the latest audiofocus.exe release binary from GitHub Releases or build it from source with Cargo.",
+            "url": "https://github.com/shubhamashish33/AudioFocus/releases/latest"
+          },
+          {
+            "@type": "HowToStep",
+            "position": 2,
+            "name": "Run AudioFocus",
+            "text": "Double-click audiofocus.exe. It runs silently in the Windows system tray with a headphone icon and no console window."
+          },
+          {
+            "@type": "HowToStep",
+            "position": 3,
+            "name": "Play media as usual",
+            "text": "Start listening to Spotify and open a video in YouTube or VLC. AudioFocus pauses background music automatically and resumes it when you stop the video."
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I automatically pause Spotify when a YouTube video plays on Windows?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Run AudioFocus in the background on Windows 10 or 11. It monitors active playback across SMTC (modern apps like Spotify and Edge) and WASAPI (legacy apps like VLC). When YouTube starts playing, AudioFocus automatically pauses Spotify so only one app plays audio at a time."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does AudioFocus automatically resume my music after a video ends?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. With Auto-Resume Recently Paused enabled by default in the system tray menu, AudioFocus automatically resumes your previously paused music when the interrupting video stops or closes within 5 minutes."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does AudioFocus work with VLC, Edge, Netflix, and non-SMTC desktop players?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. AudioFocus combines Windows SMTC monitoring for modern apps (such as Spotify, Edge, and Netflix) with WASAPI session monitoring and WM_APPCOMMAND media controls for legacy desktop players such as VLC."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is AudioFocus free, open source, and private?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. AudioFocus is completely free and MIT-licensed on GitHub. It requires no internet connection, sends zero telemetry or audio data to any server, and performs all coordination locally on your PC."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much CPU and memory does AudioFocus use?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "AudioFocus is written natively in Rust using event-driven Windows COM and WinRT callbacks with no busy-waiting. It typically uses 0.1% CPU or less and under 15 MB of RAM."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I make AudioFocus start automatically with Windows?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Press Win + R, type shell:startup, and press Enter. Create a shortcut pointing to your audiofocus.exe file inside that folder so Windows launches it silently into the system tray on login."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I temporarily disable automatic pausing when I want two apps to play together?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Right-click the AudioFocus headphone icon in the Windows system tray and uncheck Active to pause automatic switching whenever you want multiple apps playing simultaneously."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+  <link rel="apple-touch-icon" href="assets/app_icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Navigation -->
+  <header class="nav" id="top">
+    <div class="container nav__inner">
+      <a href="#top" class="brand" aria-label="AudioFocus Home">
+        <img src="assets/app_icon.png" alt="AudioFocus icon" class="brand__icon" width="32" height="32" />
+        <span class="brand__name">Audio<span>Focus</span></span>
+      </a>
+
+      <nav class="nav__links" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#getting-started">Setup</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#faq">FAQ</a>
+        <a href="#build">Build</a>
+      </nav>
+
+      <div class="nav__actions">
+        <a
+          href="https://github.com/shubhamashish33/AudioFocus"
+          class="btn btn--ghost btn--sm"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z" />
+          </svg>
+          GitHub
+        </a>
+        <a
+          href="https://github.com/shubhamashish33/AudioFocus/releases/latest"
+          class="btn btn--primary btn--sm"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Download
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero__grid">
+        <div class="hero__copy">
+          <p class="hero__meta">Version 0.1.1 &middot; Windows 10 &amp; 11 &middot; MIT License</p>
+
+          <h1 class="hero__title">
+            One stream at a time.<br />
+            Zero audio chaos.
+          </h1>
+
+          <p class="hero__subtitle">
+            Windows lets every app blast sound over each other. <strong>AudioFocus</strong> sits quietly in your
+            system tray, pauses your background music the moment a video starts, and resumes it when you're done.
+          </p>
+
+          <div class="hero__cta">
+            <a
+              href="https://github.com/shubhamashish33/AudioFocus/releases/latest"
+              class="btn btn--primary btn--lg"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Download audiofocus.exe
+            </a>
+            <a
+              href="https://github.com/shubhamashish33/AudioFocus"
+              class="btn btn--ghost btn--lg"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View Source
+            </a>
+          </div>
+
+          <dl class="stats">
+            <div class="stat">
+              <dt>CPU Usage</dt>
+              <dd>&le; 0.1%</dd>
+            </div>
+            <div class="stat">
+              <dt>Memory</dt>
+              <dd>&lt; 15 MB</dd>
+            </div>
+            <div class="stat">
+              <dt>Telemetry</dt>
+              <dd>Zero (Offline)</dd>
+            </div>
+            <div class="stat">
+              <dt>Stack</dt>
+              <dd>Rust + Win32</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Interactive Focus Simulator -->
+        <div class="hero__demo">
+          <div class="sim-card" aria-label="Interactive AudioFocus simulator">
+            <div class="sim-card__header">
+              <div class="sim-card__title">
+                <img src="assets/app_icon.png" alt="" width="22" height="22" aria-hidden="true" />
+                <span>Live Arbitration Demo</span>
+              </div>
+              <div class="sim-toggles">
+                <button type="button" class="toggle-chip is-on" id="simActiveToggle" aria-pressed="true">
+                  <span class="toggle-chip__dot"></span>
+                  Active
+                </button>
+                <button type="button" class="toggle-chip is-on" id="simResumeToggle" aria-pressed="true">
+                  <span class="toggle-chip__dot"></span>
+                  Auto-Resume
+                </button>
+              </div>
+            </div>
+
+            <p class="sim-card__hint">
+              Hit <strong>Play</strong> on another app to see AudioFocus hand off focus automatically.
+            </p>
+
+            <div class="sim-sources" id="simSources">
+              <!-- Spotify -->
+              <div class="source-row is-playing" data-source="spotify">
+                <div class="source-row__icon source-row__icon--spotify" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 18V5l12-2v13" />
+                    <circle cx="6" cy="18" r="3" />
+                    <circle cx="18" cy="16" r="3" />
+                  </svg>
+                </div>
+                <div class="source-row__info">
+                  <div class="source-row__name">
+                    Spotify
+                    <span class="api-badge">SMTC</span>
+                  </div>
+                  <div class="source-row__status" data-role="status">Playing &middot; Focus Owner</div>
+                </div>
+                <div class="eq" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <button type="button" class="play-btn" data-action="toggle" data-source="spotify" aria-label="Pause Spotify">
+                  Pause
+                </button>
+              </div>
+
+              <!-- Edge / YouTube -->
+              <div class="source-row" data-source="youtube">
+                <div class="source-row__icon source-row__icon--youtube" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="5" width="20" height="14" rx="4" />
+                    <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none" />
+                  </svg>
+                </div>
+                <div class="source-row__info">
+                  <div class="source-row__name">
+                    YouTube (Edge)
+                    <span class="api-badge">Hybrid</span>
+                  </div>
+                  <div class="source-row__status" data-role="status">Idle</div>
+                </div>
+                <div class="eq" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <button type="button" class="play-btn" data-action="toggle" data-source="youtube" aria-label="Play YouTube (Edge)">
+                  Play
+                </button>
+              </div>
+
+              <!-- VLC -->
+              <div class="source-row" data-source="vlc">
+                <div class="source-row__icon source-row__icon--vlc" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 3 20 19 4 19 12 3" />
+                    <line x1="8" y1="13" x2="16" y2="13" />
+                  </svg>
+                </div>
+                <div class="source-row__info">
+                  <div class="source-row__name">
+                    VLC Media Player
+                    <span class="api-badge">WASAPI</span>
+                  </div>
+                  <div class="source-row__status" data-role="status">Idle</div>
+                </div>
+                <div class="eq" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <button type="button" class="play-btn" data-action="toggle" data-source="vlc" aria-label="Play VLC Media Player">
+                  Play
+                </button>
+              </div>
+            </div>
+
+            <div class="sim-log">
+              <div class="sim-log__header">
+                <span>Arbitration Event Log</span>
+                <span class="sim-log__owner" id="simOwner">owner: spotify</span>
+              </div>
+              <ul class="sim-log__list" id="simLogList" aria-live="polite"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benefits / Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section__head section__head--left">
+          <h2>Audio hand-offs that feel built into Windows</h2>
+          <p>
+            No rules to write, no hotkeys to remember, and no background bloat. AudioFocus reacts to OS events in real time.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="card">
+            <div class="card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
+            </div>
+            <h3>Instant Auto-Pause</h3>
+            <p>
+              Start a video in VLC, Edge, or any media player and your background Spotify track pauses instantly—no overlapping audio.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="1 4 1 10 7 10" />
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+              </svg>
+            </div>
+            <h3>Smart Hand-back</h3>
+            <p>
+              Finish watching a short clip and your recently paused music automatically resumes right where you left off (within 5 minutes).
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </div>
+            <h3>100% Local &amp; Private</h3>
+            <p>
+              No internet connection required and zero data ever leaves your PC. Every arbitration decision runs strictly on-device.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+            </div>
+            <h3>Self-Healing Stability</h3>
+            <p>
+              Built-in watchdog monitoring detects stalled COM workers or crashed audio drivers and automatically restarts the runtime cleanly.
+            </p>
+          </article>
+        </div>
+
+        <!-- Comparison table for clear problem/solution answers (Search & AI Overviews) -->
+        <div class="compare-wrap">
+          <div class="compare-head">
+            <h3>Default Windows Audio vs. AudioFocus</h3>
+            <p>Windows does not enforce exclusive media focus across desktop apps. Here is how AudioFocus changes day-to-day playback.</p>
+          </div>
+          <div class="table-scroll">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th scope="col">Scenario</th>
+                  <th scope="col">Default Windows 10 &amp; 11</th>
+                  <th scope="col" class="compare-table__highlight">With AudioFocus</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Spotify is playing and you open a YouTube video</th>
+                  <td>Both apps play audio at the same time until you manually pause one.</td>
+                  <td class="compare-table__highlight">Spotify pauses automatically the moment YouTube starts.</td>
+                </tr>
+                <tr>
+                  <th scope="row">You close or pause a short video clip</th>
+                  <td>You have to switch back to your music app and hit play again.</td>
+                  <td class="compare-table__highlight">Your paused music resumes automatically (within 5 minutes).</td>
+                </tr>
+                <tr>
+                  <th scope="row">Mixing modern apps &amp; legacy desktop players (e.g. VLC)</th>
+                  <td>No unified coordination across SMTC and legacy audio sessions.</td>
+                  <td class="compare-table__highlight">Unified SMTC + WASAPI monitoring coordinates both seamlessly.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Need two apps playing simultaneously for a moment</th>
+                  <td>Always on—no concept of managed audio focus.</td>
+                  <td class="compare-table__highlight">Toggle <strong>Active</strong> off right from the system tray icon.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Resource footprint &amp; privacy</th>
+                  <td>Built-in OS behavior.</td>
+                  <td class="compare-table__highlight">&le; 0.1% CPU, &lt; 15 MB RAM, 100% offline &amp; MIT open source.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Getting Started & Tray Menu Preview -->
+    <section class="section section--alt" id="getting-started">
+      <div class="container split">
+        <div class="split__content">
+          <h2>Running in ten seconds</h2>
+          <p class="split__lead">
+            No installer wizard or account required. Just launch the single native executable and let it live in your Windows system tray.
+          </p>
+
+          <ol class="steps">
+            <li>
+              <span class="steps__num">01</span>
+              <div>
+                <h3>Download <code>audiofocus.exe</code></h3>
+                <p>Grab the latest release binary from GitHub Releases, or compile it yourself with Cargo.</p>
+              </div>
+            </li>
+            <li>
+              <span class="steps__num">02</span>
+              <div>
+                <h3>Double-click to run</h3>
+                <p>Launches silently with no console window—look for the AudioFocus headphone icon in your system tray.</p>
+              </div>
+            </li>
+            <li>
+              <span class="steps__num">03</span>
+              <div>
+                <h3>Play anything</h3>
+                <p>Open Spotify, YouTube, or VLC as usual. AudioFocus coordinates focus automatically in the background.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="tip-box">
+            <strong>Auto-Start on Boot:</strong> Press <code>Win + R</code>, run <code>shell:startup</code>, and drop a shortcut to <code>audiofocus.exe</code> inside.
+          </div>
+        </div>
+
+        <!-- Mocked Windows System Tray Menu -->
+        <div class="split__visual">
+          <div class="tray-preview">
+            <div class="tray-menu" role="img" aria-label="AudioFocus system tray right-click menu preview">
+              <div class="tray-menu__header">
+                <img src="assets/app_icon.png" alt="" width="18" height="18" />
+                <span>AudioFocus v0.1.1</span>
+              </div>
+              <div class="tray-menu__item is-checked">
+                <span class="tray-menu__check">&#10003;</span>
+                <span>Active</span>
+              </div>
+              <div class="tray-menu__item is-checked">
+                <span class="tray-menu__check">&#10003;</span>
+                <span>Auto-Resume Recently Paused</span>
+              </div>
+              <div class="tray-menu__sep"></div>
+              <div class="tray-menu__item">
+                <span class="tray-menu__check"></span>
+                <span>Restart</span>
+              </div>
+              <div class="tray-menu__item">
+                <span class="tray-menu__check"></span>
+                <span>Open Logs Folder</span>
+              </div>
+              <div class="tray-menu__sep"></div>
+              <div class="tray-menu__item tray-menu__item--muted">
+                <span class="tray-menu__check"></span>
+                <span>Exit</span>
+              </div>
+            </div>
+
+            <div class="tray-taskbar">
+              <span class="tray-taskbar__hint">System Tray</span>
+              <div class="tray-taskbar__icons">
+                <span class="tray-dot-icon tray-dot-icon--active" title="AudioFocus">
+                  <img src="assets/app_icon.png" alt="AudioFocus tray icon" width="18" height="18" />
+                </span>
+                <span class="tray-clock">12:00</span>
+              </div>
+            </div>
+          </div>
+
+          <ul class="tray-notes">
+            <li><strong>Active</strong> — temporarily pause automatic switching when you want multiple apps at once.</li>
+            <li><strong>Auto-Resume</strong> — brings paused music back when the interrupting video ends within 5 minutes.</li>
+            <li><strong>Open Logs Folder</strong> — inspect structured JSON logs showing every decision AudioFocus made.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture / For Developers -->
+    <section class="section" id="architecture">
+      <div class="container">
+        <div class="section__head section__head--left">
+          <h2>Bridging WinRT &amp; Win32 in Rust</h2>
+          <p>
+            AudioFocus combines modern SMTC media controls with legacy WASAPI audio session monitoring behind a fault-isolated, event-driven state machine.
+          </p>
+        </div>
+
+        <div class="pipeline" aria-label="AudioFocus event pipeline diagram">
+          <div class="pipeline__stage">
+            <div class="pipeline__tag">Monitors</div>
+            <h4>SMTC Watcher</h4>
+            <p>Modern apps (Spotify, Edge, Netflix) via <code>GlobalSystemMediaTransportControls</code></p>
+            <div class="pipeline__divider"></div>
+            <h4>WASAPI Monitor</h4>
+            <p>Legacy apps (VLC) via <code>IAudioSessionManager2</code> peak &amp; stream events</p>
+          </div>
+
+          <div class="pipeline__arrow" aria-hidden="true">&rarr;</div>
+
+          <div class="pipeline__stage">
+            <div class="pipeline__tag">Identity</div>
+            <h4>Session Reconciler</h4>
+            <p>Merges duplicate SMTC &amp; WASAPI sessions into one unified <em>Hybrid</em> source.</p>
+            <div class="pipeline__divider"></div>
+            <h4>Process Fingerprinting</h4>
+            <p>Tracks creation timestamps to prevent ghost sessions if Windows reuses PIDs.</p>
+          </div>
+
+          <div class="pipeline__arrow" aria-hidden="true">&rarr;</div>
+
+          <div class="pipeline__stage pipeline__stage--accent">
+            <div class="pipeline__tag">Brain</div>
+            <h4>Arbitration Engine</h4>
+            <p>Deterministic state machine emitting <code>Noop</code>, <code>Promote</code>, <code>Switch</code>, or <code>RejectChallenger</code>.</p>
+            <div class="pipeline__divider"></div>
+            <h4>Loop &amp; Storm Guards</h4>
+            <p>Debounce coordinator and <code>PauseLoopGuard</code> stop pause-wars before they start.</p>
+          </div>
+
+          <div class="pipeline__arrow" aria-hidden="true">&rarr;</div>
+
+          <div class="pipeline__stage">
+            <div class="pipeline__tag">Controllers</div>
+            <h4>SMTC Controller</h4>
+            <p>Native async <code>TryPauseAsync</code> WinRT media commands.</p>
+            <div class="pipeline__divider"></div>
+            <h4>Non-SMTC Fallback</h4>
+            <p><code>EnumWindows</code> + <code>WM_APPCOMMAND</code> with retry coordination.</p>
+          </div>
+        </div>
+
+        <div class="hardening-bar">
+          <div class="hardening-bar__item">
+            <strong>Watchdog</strong>
+            <span>Periodic thread heartbeats detect stalled COM workers</span>
+          </div>
+          <div class="hardening-bar__item">
+            <strong>RecoveryCoordinator</strong>
+            <span>5s maintenance loop restarts hung workers safely</span>
+          </div>
+          <div class="hardening-bar__item">
+            <strong>EventStormProtector</strong>
+            <span>Caps rolling event bursts to prevent recursion</span>
+          </div>
+          <div class="hardening-bar__item">
+            <strong>SingleInstance</strong>
+            <span>Named Win32 mutex avoids duplicate tray hosts</span>
+          </div>
+        </div>
+
+        <div class="section__links">
+          <a
+            href="https://github.com/shubhamashish33/AudioFocus/blob/main/docs/architecture.md"
+            class="text-link"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Read full architecture docs &rarr;
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section (matches FAQPage JSON-LD schema) -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section__head section__head--left">
+          <h2>Common questions</h2>
+          <p>
+            How AudioFocus pauses overlapping apps, resumes music, and stays out of your way.
+          </p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>How do I automatically pause Spotify when a YouTube video plays on Windows?</summary>
+            <p>
+              Run AudioFocus in the background on Windows 10 or 11. It monitors active playback across SMTC (modern apps like Spotify and Edge) and WASAPI (legacy apps like VLC). When YouTube starts playing, AudioFocus automatically pauses Spotify so only one app plays audio at a time.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Does AudioFocus automatically resume my music after a video ends?</summary>
+            <p>
+              Yes. With <strong>Auto-Resume Recently Paused</strong> enabled by default in the system tray menu, AudioFocus automatically resumes your previously paused music when the interrupting video stops or closes within 5 minutes.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Does AudioFocus work with VLC, Edge, Netflix, and non-SMTC desktop players?</summary>
+            <p>
+              Yes. AudioFocus combines Windows SMTC monitoring for modern apps (such as Spotify, Edge, and Netflix) with WASAPI session monitoring and <code>WM_APPCOMMAND</code> media controls for legacy desktop players such as VLC.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Is AudioFocus free, open source, and private?</summary>
+            <p>
+              Yes. AudioFocus is completely free and MIT-licensed on GitHub. It requires no internet connection, sends zero telemetry or audio data to any server, and performs all coordination locally on your PC.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>How much CPU and memory does AudioFocus use?</summary>
+            <p>
+              AudioFocus is written natively in Rust using event-driven Windows COM and WinRT callbacks with no busy-waiting. It typically uses 0.1% CPU or less and under 15 MB of RAM.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>How do I make AudioFocus start automatically with Windows?</summary>
+            <p>
+              Press <code>Win + R</code>, type <code>shell:startup</code>, and press Enter. Create a shortcut pointing to your <code>audiofocus.exe</code> file inside that folder so Windows launches it silently into the system tray on login.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Can I temporarily disable automatic pausing when I want two apps to play together?</summary>
+            <p>
+              Yes. Right-click the AudioFocus headphone icon in the Windows system tray and uncheck <strong>Active</strong> to pause automatic switching whenever you want multiple apps playing simultaneously.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Build from Source -->
+    <section class="section section--alt" id="build">
+      <div class="container">
+        <div class="build-box">
+          <div class="build-box__copy">
+            <h2>Build from source</h2>
+            <p>
+              Requires stable <a href="https://rustup.rs/" target="_blank" rel="noopener noreferrer">Rust</a>
+              (<code>x86_64-pc-windows-msvc</code>) and the Windows 10/11 SDK.
+            </p>
+            <div class="chip-row" aria-label="Cargo release profile flags">
+              <span class="mono-chip">opt-level = "z"</span>
+              <span class="mono-chip">lto = true</span>
+              <span class="mono-chip">codegen-units = 1</span>
+              <span class="mono-chip">panic = "abort"</span>
+              <span class="mono-chip">strip = true</span>
+            </div>
+          </div>
+
+          <div class="code-card">
+            <div class="code-card__header">
+              <span>PowerShell</span>
+              <button type="button" class="copy-btn" id="copyBuildBtn" data-copy="git clone https://github.com/shubhamashish33/AudioFocus.git&#10;cd AudioFocus&#10;cargo build --release">
+                Copy
+              </button>
+            </div>
+            <pre><code><span class="tok-cmd">git</span> clone https://github.com/shubhamashish33/AudioFocus.git
+<span class="tok-cmd">cd</span> AudioFocus
+<span class="tok-cmd">cargo</span> build --release
+<span class="tok-comment"># Binary: target\release\audiofocus.exe</span></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="section cta-section">
+      <div class="container cta-section__inner">
+        <img src="assets/app_icon.png" alt="AudioFocus" class="cta-section__icon" width="76" height="76" />
+        <h2>Give your ears one source of truth.</h2>
+        <p>Download AudioFocus for Windows 10 &amp; 11 or star the repository on GitHub.</p>
+        <div class="hero__cta hero__cta--center">
+          <a
+            href="https://github.com/shubhamashish33/AudioFocus/releases/latest"
+            class="btn btn--primary btn--lg"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Download Latest Release
+          </a>
+          <a
+            href="https://github.com/shubhamashish33/AudioFocus"
+            class="btn btn--ghost btn--lg"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Star on GitHub
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <img src="assets/app_icon.png" alt="" width="24" height="24" aria-hidden="true" />
+        <span><strong>AudioFocus</strong> &middot; MIT License</span>
+      </div>
+      <div class="footer__links">
+        <a href="https://github.com/shubhamashish33/AudioFocus" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/shubhamashish33/AudioFocus/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/shubhamashish33/AudioFocus/blob/main/docs/architecture.md" target="_blank" rel="noopener noreferrer">Architecture</a>
+        <a href="https://github.com/shubhamashish33/AudioFocus/blob/main/docs/build.md" target="_blank" rel="noopener noreferrer">Build Guide</a>
+        <a href="https://github.com/shubhamashish33/AudioFocus/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
